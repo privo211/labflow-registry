@@ -1,0 +1,31 @@
+name: HTTP integration tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: labflow
+          MYSQL_USER: labflow
+          MYSQL_PASSWORD: labflow-ci-only
+          MYSQL_ROOT_PASSWORD: labflow-ci-root-only
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      LAB_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/labflow
+      LAB_TEST_DB_USER: labflow
+      LAB_TEST_DB_PASSWORD: labflow-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B verify
